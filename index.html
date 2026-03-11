@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Biomimetic Windmill Simulator</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+body{
+font-family: Arial, sans-serif;
+margin:0;
+background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+color:white;
+}
+
+header{
+text-align:center;
+padding:20px;
+font-size:28px;
+font-weight:bold;
+}
+
+.container{
+display:grid;
+grid-template-columns:300px 1fr 350px;
+gap:20px;
+padding:20px;
+}
+
+.panel{
+background:rgba(255,255,255,0.08);
+padding:20px;
+border-radius:12px;
+backdrop-filter:blur(10px);
+}
+
+.slider{
+width:100%;
+}
+
+.metric{
+margin:10px 0;
+font-size:16px;
+}
+
+.tabs button{
+margin:5px;
+padding:8px 15px;
+border:none;
+border-radius:6px;
+background:#4CAF50;
+color:white;
+cursor:pointer;
+}
+
+.tabs button:hover{
+background:#66bb6a;
+}
+
+/* Windmill */
+
+.windmill{
+position:relative;
+width:200px;
+height:200px;
+margin:auto;
+}
+
+.blade{
+position:absolute;
+width:10px;
+height:100px;
+background:white;
+top:50px;
+left:95px;
+transform-origin:bottom;
+}
+
+.blade:nth-child(2){transform:rotate(120deg)}
+.blade:nth-child(3){transform:rotate(240deg)}
+
+.tower{
+width:10px;
+height:150px;
+background:white;
+margin:auto;
+}
+
+@keyframes spin{
+from{transform:rotate(0deg)}
+to{transform:rotate(360deg)}
+}
+
+.graphs{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:20px;
+padding:20px;
+}
+
+canvas{
+background:white;
+border-radius:10px;
+padding:10px;
+}
+
+.powercone{
+width:120px;
+height:120px;
+border-radius:50%;
+background:linear-gradient(#ffcc80,#ff9800);
+margin:auto;
+display:none;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+Biomimetic Wind Turbine Simulator
+</header>
+
+<div class="container">
+
+<!-- LEFT PANEL -->
+
+<div class="panel">
+
+<h3>Controls</h3>
+
+<label>Wind Speed</label>
+<input type="range" min="1" max="25" value="10" class="slider" id="wind">
+
+<label>Turbulence</label>
+<input type="range" min="0" max="100" value="20" class="slider" id="turb">
+
+<label>Blade Pitch</label>
+<input type="range" min="0" max="30" value="10" class="slider" id="pitch">
+
+<label>RPM</label>
+<input type="range" min="5" max="25" value="12" class="slider" id="rpm">
+
+</div>
+
+<!-- CENTER WINDMILL -->
+
+<div class="panel">
+
+<div class="tabs">
+
+<button onclick="selectDesign('conventional')">Conventional</button>
+<button onclick="selectDesign('owl')">Owl</button>
+<button onclick="selectDesign('whale')">Whale</button>
+<button onclick="selectDesign('maple')">Maple Seed</button>
+
+</div>
+
+<br>
+
+<div class="windmill">
+
+<div id="rotor">
+<div class="blade"></div>
+<div class="blade"></div>
+<div class="blade"></div>
+</div>
+
+</div>
+
+<div class="tower"></div>
+
+<br>
+
+<div class="powercone" id="cone"></div>
+
+</div>
+
+<!-- RIGHT PANEL -->
+
+<div class="panel">
+
+<h3>Performance</h3>
+
+<div class="metric">Power: <span id="power">0</span> kW</div>
+<div class="metric">Lift Coefficient: <span id="lift">0</span></div>
+<div class="metric">Drag Coefficient: <span id="drag">0</span></div>
+<div class="metric">Efficiency: <span id="eff">0</span>%</div>
+<div class="metric">Noise: <span id="noise">0</span> dB</div>
+<div class="metric">Energy Loss: <span id="loss">0</span>%</div>
+
+</div>
+
+</div>
+
+<!-- GRAPHS -->
+
+<div class="graphs">
+
+<canvas id="effChart"></canvas>
+<canvas id="noiseChart"></canvas>
+<canvas id="liftChart"></canvas>
+<canvas id="powerChart"></canvas>
+
+</div>
+
+<script>
+
+let design="conventional"
+
+function selectDesign(d){
+
+design=d
+
+if(d=="maple")
+document.getElementById("cone").style.display="block"
+else
+document.getElementById("cone").style.display="none"
+
+update()
+
+}
+
+const rotor=document.getElementById("rotor")
+
+function update(){
+
+let wind=document.getElementById("wind").value
+let turb=document.getElementById("turb").value
+
+let cp=0.40
+let lift=1.0
+let drag=0.5
+let noise=60
+
+if(design=="owl"){
+cp=0.43
+lift=1.1
+drag=0.45
+noise=45
+}
+
+if(design=="whale"){
+cp=0.46
+lift=1.3
+drag=0.4
+noise=55
+}
+
+if(design=="maple"){
+cp=0.42
+lift=1.15
+drag=0.48
+noise=50
+}
+
+let power=0.5*1.225*wind*wind*wind*cp/100
+
+let eff=(cp*100)-(turb*0.1)
+
+let loss=100-eff
+
+document.getElementById("power").innerHTML=power.toFixed(2)
+document.getElementById("lift").innerHTML=lift.toFixed(2)
+document.getElementById("drag").innerHTML=drag.toFixed(2)
+document.getElementById("eff").innerHTML=eff.toFixed(1)
+document.getElementById("noise").innerHTML=noise
+document.getElementById("loss").innerHTML=loss.toFixed(1)
+
+rotor.style.animation="spin "+(30/wind)+"s linear infinite"
+
+}
+
+document.querySelectorAll("input").forEach(i=>{
+i.oninput=update
+})
+
+update()
+
+/* Charts */
+
+const effChart=new Chart(
+document.getElementById("effChart"),
+{
+type:"line",
+data:{
+labels:["Low","Medium","High"],
+datasets:[
+{
+label:"Conventional",
+data:[35,40,42]
+},
+{
+label:"Owl",
+data:[38,43,45]
+},
+{
+label:"Whale",
+data:[40,46,48]
+},
+{
+label:"Maple",
+data:[37,42,44]
+}
+]
+}
+})
+
+const noiseChart=new Chart(
+document.getElementById("noiseChart"),
+{
+type:"bar",
+data:{
+labels:["Conventional","Owl","Whale","Maple"],
+datasets:[
+{
+label:"Noise (dB)",
+data:[60,45,55,50]
+}
+]
+}
+})
+
+const liftChart=new Chart(
+document.getElementById("liftChart"),
+{
+type:"bar",
+data:{
+labels:["Conventional","Owl","Whale","Maple"],
+datasets:[
+{
+label:"Lift/Drag Ratio",
+data:[2,2.4,3,2.3]
+}
+]
+}
+})
+
+const powerChart=new Chart(
+document.getElementById("powerChart"),
+{
+type:"line",
+data:{
+labels:["5","10","15","20"],
+datasets:[
+{
+label:"Conventional",
+data:[10,40,90,160]
+},
+{
+label:"Owl",
+data:[12,45,100,170]
+},
+{
+label:"Whale",
+data:[15,50,110,185]
+},
+{
+label:"Maple",
+data:[11,42,95,165]
+}
+]
+}
+})
+
+</script>
+
+</body>
+</html>
